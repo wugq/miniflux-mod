@@ -19,6 +19,7 @@ func main() {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("POST /_proxy/filter", filterHandler(cfg))
+	mux.HandleFunc("POST /_proxy/translate", translateHandler(cfg))
 
 	mux.HandleFunc("GET /_proxy/inject.js", func(w http.ResponseWriter, r *http.Request) {
 		data, err := staticFiles.ReadFile("static/inject.js")

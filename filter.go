@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -25,11 +26,11 @@ var sessionClient = &http.Client{
 	},
 }
 
-// verifySession makes a HEAD request to the upstream root with the caller's
-// cookies. Miniflux returns 200 for authenticated sessions and 302 → /login
-// for unauthenticated ones.
+// verifySession makes a GET request to the upstream root with the caller's
+// cookies. Miniflux redirects authenticated sessions to an app page (e.g.
+// /categories) and returns 200 for the login page when unauthenticated.
 func verifySession(upstreamURL string, r *http.Request) bool {
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodHead, upstreamURL+"/", nil)
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, upstreamURL+"/", nil)
 	if err != nil {
 		return false
 	}
@@ -40,8 +41,15 @@ func verifySession(upstreamURL string, r *http.Request) bool {
 	if err != nil {
 		return false
 	}
+	io.Copy(io.Discard, resp.Body)
 	resp.Body.Close()
-	return resp.StatusCode == http.StatusOK
+	// Authenticated: Miniflux redirects to an app page (302).
+	// Unauthenticated: Miniflux serves the login page directly (200).
+	if resp.StatusCode == http.StatusFound || resp.StatusCode == http.StatusMovedPermanently {
+		loc := resp.Header.Get("Location")
+		return loc != "" && loc != "/login" && loc != upstreamURL+"/login"
+	}
+	return false
 }
 
 type Entry struct {

@@ -239,12 +239,12 @@
       var span = item.querySelector('span');
       if (!span) return;
       var t = normalizeText(span.textContent);
-      if (t === 'Mark as read' || t === 'Mark as unread' || t === 'Share') item.style.display = 'none';
+      if (t === 'Mark as read' || t === 'Mark as unread' || t === 'Share' || t === 'Comments') item.style.display = 'none';
     });
 
     // Hide tags and raw URL from article header
-    document.querySelectorAll('.entry-tags, .entry-url').forEach(function (el) {
-      el.style.display = 'none';
+    document.querySelectorAll('.entry-tags, .entry-url').forEach(function (node) {
+      node.style.display = 'none';
     });
     // Hide category badge (span wrapping an /category/ link in the feed info row)
     document.querySelectorAll('section header a[href*="/category/"]').forEach(function (a) {
@@ -260,6 +260,63 @@
         if (parent && parent.tagName !== 'HEADER') parent.style.display = 'none';
         else a.style.display = 'none';
       }
+    });
+
+    // Floating translate FAB — translates visible blocks in place, in parallel
+    var contentEl = document.querySelector('.entry-content');
+    if (contentEl) {
+      var fab = el('button', { id: '_px-translate-fab', text: '⟳ Translate' });
+      document.body.appendChild(fab);
+      fab.addEventListener('click', function () { translateVisible(contentEl, fab); });
+    }
+  }
+
+  // ── Translate helpers ─────────────────────────────────────────────────────────
+  function getVisibleBlocks(contentEl) {
+    var vh = window.innerHeight;
+    var candidates = Array.from(contentEl.querySelectorAll('p, h2, h3, h4, h5, li, blockquote, td, th'))
+      .filter(function (b) {
+        if (!b.innerText.trim() || b.dataset.translated) return false;
+        var r = b.getBoundingClientRect();
+        return r.bottom > 0 && r.top < vh;
+      });
+    // Remove elements that are descendants of other elements in the list to
+    // avoid double-translating nested structures (e.g. blockquote > p).
+    return candidates.filter(function (b) {
+      return !candidates.some(function (other) { return other !== b && other.contains(b); });
+    });
+  }
+
+  function translateVisible(contentEl, fab) {
+    var blocks = getVisibleBlocks(contentEl);
+    if (!blocks.length) {
+      var prev = fab.textContent;
+      fab.textContent = '✓ Done';
+      setTimeout(function () { fab.textContent = prev; }, 1200);
+      return;
+    }
+    var total = blocks.length, done = 0;
+    fab.disabled = true;
+    fab.textContent = '⏳ 0/' + total;
+    blocks.forEach(function (block) {
+      var text = block.innerText.trim();
+      fetch('/_proxy/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text }),
+      }).then(function (resp) {
+        if (!resp.ok) throw new Error(resp.status);
+        return resp.json();
+      }).then(function (data) {
+        block.textContent = data.translated_text;
+        block.dataset.translated = '1';
+        done++;
+        fab.textContent = done >= total ? '⟳ Translate' : '⏳ ' + done + '/' + total;
+        if (done >= total) fab.disabled = false;
+      }).catch(function () {
+        done++;
+        if (done >= total) { fab.textContent = '⟳ Translate'; fab.disabled = false; }
+      });
     });
   }
 

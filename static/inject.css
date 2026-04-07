@@ -225,6 +225,29 @@ body { padding-top: 44px !important; }
   margin-bottom: 8px;
 }
 
+/* Floating translate button (article page only) */
+#_px-translate-fab {
+  position: fixed;
+  bottom: max(20px, env(safe-area-inset-bottom) + 8px);
+  right: 20px;
+  z-index: 1002;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  border-radius: 20px;
+  padding: 10px 16px;
+  font: 600 13px/1 system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s, opacity .15s;
+}
+#_px-translate-fab:hover { background: #1d4ed8; }
+#_px-translate-fab:disabled { opacity: .6; cursor: wait; }
+
+/* Prevent FAB from overlapping the last paragraph */
+._px-article .entry-content { padding-bottom: 64px; }
+
 /* Prev/Next navigation in article */
 ._px-article main > div > div {
   display: flex;

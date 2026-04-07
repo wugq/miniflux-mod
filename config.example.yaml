@@ -2,6 +2,7 @@ upstream_url: "http://localhost:8080"   # Your Miniflux instance URL
 port: 9090                              # Port this proxy will listen on
 openai_api_key: "sk-..."               # Your OpenAI API key
 openai_model: "gpt-4o-mini"            # Model to use (gpt-4o-mini is fast and cheap)
+translate_language: "English"          # Target translation language (e.g. English, Chinese, Spanish, French, German, Japanese, Korean, Portuguese, Arabic, Hindi)
 
 # Topics you care about. OpenAI uses these to decide which entries to show.
 interests:

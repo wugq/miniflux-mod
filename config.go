@@ -12,7 +12,8 @@ type Config struct {
 	Port        int      `yaml:"port"`
 	OpenAIKey   string   `yaml:"openai_api_key"`
 	OpenAIModel string   `yaml:"openai_model"`
-	Interests   []string `yaml:"interests"`
+	Interests     []string `yaml:"interests"`
+	TranslateLang string   `yaml:"translate_language"`
 }
 
 func LoadConfig(path string) (*Config, error) {
@@ -32,6 +33,9 @@ func LoadConfig(path string) (*Config, error) {
 	}
 	if cfg.OpenAIModel == "" {
 		cfg.OpenAIModel = "gpt-4o-mini"
+	}
+	if cfg.TranslateLang == "" {
+		cfg.TranslateLang = "English"
 	}
 	return &cfg, nil
 }
