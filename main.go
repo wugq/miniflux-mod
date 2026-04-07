@@ -21,13 +21,21 @@ func main() {
 	mux.HandleFunc("POST /_proxy/filter", filterHandler(cfg))
 
 	mux.HandleFunc("GET /_proxy/inject.js", func(w http.ResponseWriter, r *http.Request) {
-		data, _ := staticFiles.ReadFile("static/inject.js")
+		data, err := staticFiles.ReadFile("static/inject.js")
+		if err != nil {
+			http.Error(w, "inject.js not found", http.StatusInternalServerError)
+			return
+		}
 		w.Header().Set("Content-Type", "application/javascript")
 		w.Write(data)
 	})
 
 	mux.HandleFunc("GET /_proxy/inject.css", func(w http.ResponseWriter, r *http.Request) {
-		data, _ := staticFiles.ReadFile("static/inject.css")
+		data, err := staticFiles.ReadFile("static/inject.css")
+		if err != nil {
+			http.Error(w, "inject.css not found", http.StatusInternalServerError)
+			return
+		}
 		w.Header().Set("Content-Type", "text/css")
 		w.Write(data)
 	})

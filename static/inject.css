@@ -5,17 +5,52 @@
 #_px-topbar {
   position: fixed;
   top: 0; left: 0; right: 0;
-  height: 48px;
+  height: 44px;
   display: flex;
   align-items: stretch;
   background: #fff;
-  border-bottom: 1px solid #e0e0e0;
-  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  border-bottom: 1px solid #ddd;
   z-index: 1000;
 }
 
-/* Tab strip */
+/* Page title (for /categories, /feeds, /feed/*/entries pages) */
+#_px-title {
+  flex: 1;
+  display: flex !important;
+  align-items: center !important;
+  height: 44px !important;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Back button (for article pages) — fills available space, pushes ≡ to far right */
+#_px-back {
+  flex: 1;
+  display: flex !important;
+  align-items: center !important;
+  height: 44px !important;
+  padding: 0 14px;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #2563eb;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .15s;
+}
+#_px-back:hover { background: #f5f5f5; }
+
+/* Tab strip (for /category/:id/entries pages) */
 #_px-tabs {
+  align-self: stretch;
   display: flex;
   align-items: stretch;
   flex: 1;
@@ -42,46 +77,47 @@
 ._px-tab:hover { color: #111; }
 ._px-tab.active { color: #2563eb; border-bottom-color: #2563eb; }
 
-/* Filter button (inside pagination row) */
+/* Filter button (inside pagination row) — styled as a plain link to match prev/next */
 #_px-filter-btn {
-  padding: 7px 18px;
-  border-radius: 20px;
-  border: 1.5px solid #2563eb;
-  background: #fff;
-  color: #2563eb;
-  font-size: 14px;
-  font-weight: 500;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: var(--link-color, #3366CC);
+  font-size: 0.85em;
+  font-family: inherit;
   cursor: pointer;
   white-space: nowrap;
-  transition: background .15s, color .15s;
+  text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
-#_px-filter-btn:hover { background: #2563eb; color: #fff; }
-#_px-filter-btn[data-active="true"] { background: #2563eb; color: #fff; }
-#_px-filter-btn[data-loading="true"] { opacity: .6; pointer-events: none; }
+#_px-filter-btn[data-active="true"] { font-weight: 700; }
+#_px-filter-btn[data-loading="true"] { opacity: .5; pointer-events: none; }
 
-/* Hamburger menu button */
+/* Hamburger menu button — always on the far right */
 #_px-menu-btn {
-  width: 48px;
+  align-self: stretch; /* fill full topbar height for tap target */
+  margin-left: auto; /* push to far right regardless of left content */
+  width: 44px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   background: none;
   border: none;
-  border-left: 1px solid #e8e8e8;
+  border-left: 1px solid #ddd;
   cursor: pointer;
   font-size: 18px;
-  color: #444;
+  color: #555;
   -webkit-tap-highlight-color: transparent;
   transition: background .15s;
 }
-#_px-menu-btn:hover { background: #f5f5f5; }
+#_px-menu-btn:hover { background: #f5f5f5; color: #111; }
 
 /* Dropdown */
 #_px-dropdown {
   position: fixed;
-  top: 48px; right: 0;
+  top: 44px; right: 0;
   min-width: 200px;
   background: #fff;
   border: 1px solid #e0e0e0;
@@ -105,22 +141,18 @@
   white-space: nowrap;
 }
 ._px-dd-item:hover { background: #f0f4ff; color: #2563eb; }
+._px-dd-item.active { color: #2563eb; font-weight: 600; }
 ._px-dd-sep { height: 1px; background: #eee; margin: 3px 0; }
 
 /* ── Push page content below top bar ─────────────────── */
-body { padding-top: 48px !important; }
+body { padding-top: 44px !important; }
 
 
-/* ── Pagination ───────────────────────────────────────── */
-/* Hide bottom pagination entirely */
+/* ── Pagination (entry lists) ─────────────────────────── */
 .pagination-bottom { display: none !important; }
-
-/* Hide first/last/elevator and any extra siblings (the stray › text node) */
 .pagination-first,
 .pagination-last,
 .elevator { display: none !important; }
-
-/* Only show pagination-prev inside backward, pagination-next inside forward */
 .pagination-backward > *:not(.pagination-prev) { display: none !important; }
 .pagination-forward  > *:not(.pagination-next)  { display: none !important; }
 
@@ -131,44 +163,73 @@ body { padding-top: 48px !important; }
   padding: 8px 0;
 }
 .pagination-backward,
-.pagination-forward {
-  display: flex;
-  gap: 8px;
-}
+.pagination-forward { display: flex; gap: 8px; }
 
-/* Style prev/next as pill buttons */
 .pagination-prev a,
 .pagination-next a {
-  display: inline-block;
-  padding: 7px 18px;
-  border: 1.5px solid #2563eb;
-  border-radius: 20px;
-  color: #2563eb;
-  font-size: 14px;
-  font-weight: 500;
+  color: var(--link-color, #3366CC);
   text-decoration: none;
-  transition: background .15s, color .15s;
+  font-size: 0.85em;
 }
-.pagination-prev a:hover,
-.pagination-next a:hover {
-  background: #2563eb;
-  color: #fff;
-}
-
-/* Kill Miniflux's ::after chevrons on pagination */
-.pagination-next::after,
-.pagination-prev::before,
-.pagination-forward::after,
-.pagination-backward::before { content: none !important; display: none !important; }
-
-/* Disabled state (no link, just text) */
 .pagination-prev.disabled,
-.pagination-next.disabled {
-  padding: 7px 18px;
-  border: 1.5px solid #e0e0e0;
-  border-radius: 20px;
-  color: #bbb;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: default;
+.pagination-next.disabled { display: none !important; }
+
+
+/* ── Feeds page (/feeds) ──────────────────────────────── */
+/* Hide the "Mark all as read" label text, show only icon equivalents */
+._px-feeds article header { padding-bottom: 4px; }
+
+/* Remove separator | between feed info list items */
+._px-feeds article div ul li::before,
+._px-feeds article div ul li::after { content: none !important; }
+
+/* Feed entry count — de-emphasize */
+._px-feeds article header span { font-size: 13px; color: #777; }
+
+/* Action list: show only "Mark all as read", styled smaller */
+._px-feeds article div > ul:last-child {
+  display: flex;
+  gap: 0;
+  margin-top: 4px;
 }
+._px-feeds article div > ul:last-child li {
+  font-size: 13px;
+}
+
+
+/* ── Article page ─────────────────────────────────────── */
+/* Compact the article header metadata area */
+._px-article section > header {
+  padding: 12px 16px 8px;
+  border-bottom: 1px solid #eee;
+  margin-bottom: 0;
+}
+._px-article section > header h1 {
+  font-size: 18px;
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+._px-article section > header h1 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Action row: just star remains */
+._px-article section > header div:first-of-type {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* Prev/Next navigation in article */
+._px-article main > div > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0 4px;
+}
+._px-article main > div > div > div {
+  display: inline-block;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Hide entire prev/next nav on article page */
+._px-article main > div > div { display: none !important; }

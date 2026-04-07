@@ -12,9 +12,37 @@ import (
 )
 
 const (
-	maxFilterBodyBytes = 1 << 20  // 1 MB
+	maxFilterBodyBytes = 1 << 20 // 1 MB
 	openAITimeout      = 30 * time.Second
+	sessionCheckTimeout = 5 * time.Second
 )
+
+// sessionClient never follows redirects so we can detect a login redirect.
+var sessionClient = &http.Client{
+	Timeout: sessionCheckTimeout,
+	CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+}
+
+// verifySession makes a HEAD request to the upstream root with the caller's
+// cookies. Miniflux returns 200 for authenticated sessions and 302 → /login
+// for unauthenticated ones.
+func verifySession(upstreamURL string, r *http.Request) bool {
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodHead, upstreamURL+"/", nil)
+	if err != nil {
+		return false
+	}
+	for _, c := range r.Cookies() {
+		req.AddCookie(c)
+	}
+	resp, err := sessionClient.Do(req)
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
+}
 
 type Entry struct {
 	ID    string `json:"id"`
@@ -34,6 +62,11 @@ func filterHandler(cfg *Config) http.HandlerFunc {
 	client := openai.NewClient(cfg.OpenAIKey)
 
 	return func(w http.ResponseWriter, r *http.Request) {
+		if !verifySession(cfg.UpstreamURL, r) {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+
 		r.Body = http.MaxBytesReader(w, r.Body, maxFilterBodyBytes)
 		var req filterRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -99,5 +132,16 @@ Respond with valid JSON only, no markdown, in this exact format:
 		return nil, fmt.Errorf("parsing openai response: %w", err)
 	}
 
-	return result.MatchingIDs, nil
+	// Only return IDs that were actually in the input — guards against hallucinated IDs.
+	validIDs := make(map[string]struct{}, len(entries))
+	for _, e := range entries {
+		validIDs[e.ID] = struct{}{}
+	}
+	filtered := result.MatchingIDs[:0]
+	for _, id := range result.MatchingIDs {
+		if _, ok := validIDs[id]; ok {
+			filtered = append(filtered, id)
+		}
+	}
+	return filtered, nil
 }
