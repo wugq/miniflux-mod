@@ -200,9 +200,13 @@ body { padding-top: 44px !important; }
 /* ── Article page ─────────────────────────────────────── */
 /* Compact the article header metadata area */
 ._px-article section > header {
-  padding: 12px 16px 8px;
+  padding: 12px 20px 8px;
   border-bottom: 1px solid #eee;
   margin-bottom: 0;
+}
+
+._px-article main {
+  padding: 0 20px;
 }
 ._px-article section > header h1 {
   font-size: 18px;
